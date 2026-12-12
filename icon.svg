@@ -1,1 +1,6 @@
-
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="110" fill="#101010"/>
+  <circle cx="256" cy="256" r="190" fill="#ff7200"/>
+  <path d="M220 145v222l180-111z" fill="#101010"/>
+  <text x="256" y="435" font-size="42" font-weight="bold" text-anchor="middle" fill="white">L&amp;N MUSIC</text>
+</svg>
