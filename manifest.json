@@ -1,12 +1,19 @@
-
 {
   "name": "L&N MUSIC V3",
   "short_name": "L&N MUSIC",
-  "description": "Écoute et partage tes musiques préférées.",
+  "description": "Ta musique. Ton univers.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#101010",
-  "theme_color": "#ff7200"
+  "theme_color": "#ff7200",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }
