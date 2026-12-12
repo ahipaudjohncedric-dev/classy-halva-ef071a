@@ -1,0 +1,370 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#121212">
+<title>L&N MUSIC</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#121212;color:#fff;font-family:Arial,sans-serif;padding-bottom:155px}
+:root{--orange:#ff7200;--card:#202020;--muted:#aaa}
+header{padding:20px;background:#181818;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:23px;font-weight:bold;color:var(--orange)}
+header button{width:auto;margin:0;padding:10px 15px}
+main{max-width:850px;margin:auto;padding:18px}
+section{display:none}
+section.active{display:block}
+h2{font-size:24px;margin-top:12px}
+h3{font-size:16px}
+input,select{width:100%;background:#282828;color:white;border:1px solid #444;padding:13px;border-radius:8px;margin:7px 0}
+button{background:var(--orange);border:0;border-radius:25px;padding:12px 18px;color:#fff;font-weight:bold;cursor:pointer;margin:5px 0}
+button.secondary{background:#333}
+.small{font-size:13px;color:var(--muted)}
+.card{background:var(--card);padding:14px;border-radius:10px;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.music-card{background:#202020;padding:12px;border-radius:10px;min-width:0}
+.music-card img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:#333}
+.music-card b{display:block;margin-top:10px;overflow-wrap:anywhere}
+.music-card p{color:#aaa;font-size:13px}
+.music-card button{width:100%}
+nav{position:fixed;bottom:0;left:0;right:0;background:#181818;border-top:1px solid #333;display:flex;justify-content:space-around;padding:8px 0;z-index:10}
+nav button{background:transparent;color:#aaa;border-radius:0;font-size:11px;padding:8px 3px;margin:0}
+nav button.active{color:var(--orange)}
+#player{position:fixed;bottom:53px;left:0;right:0;background:#282828;border-top:1px solid #444;padding:10px;z-index:9}
+.player-row{display:flex;align-items:center;gap:10px}
+#playerCover{width:45px;height:45px;object-fit:cover;background:#333;border-radius:5px}
+#playerInfo{flex:1;min-width:0}
+#playerTitle{font-size:14px;font-weight:bold}
+#playerArtist{font-size:12px;color:#aaa}
+#player audio{width:100%;height:30px;margin-top:5px}
+.hidden{display:none!important}
+.hero{background:linear-gradient(135deg,#442000,#181818);padding:20px;border-radius:12px}
+.hero h2{color:var(--orange)}
+</style>
+</head>
+
+<body>
+<header>
+<div class="logo">🎵 L&N MUSIC</div>
+<button onclick="ouvrir('compte')">Mon compte</button>
+</header>
+
+<main>
+<section id="accueil" class="active">
+<div class="hero">
+<h2>Ta musique. Ton univers.</h2>
+<p>Découvre les sons qui font vibrer.</p>
+</div>
+<h2>🎧 Toutes les musiques</h2>
+<div id="listeAccueil" class="grid"></div>
+</section>
+
+<section id="recherche">
+<h2>🔎 Recherche</h2>
+<input id="rechercheInput" placeholder="Titre ou nom d'artiste...">
+<div id="listeRecherche" class="grid"></div>
+</section>
+
+<section id="bibliotheque">
+<h2>📚 Bibliothèque</h2>
+<div id="listeBibliotheque" class="grid"></div>
+</section>
+
+<section id="premium">
+<div class="hero">
+<h2>⭐ L&N MUSIC PREMIUM</h2>
+<h1>2 000 FCFA</h1>
+<p>Pour 30 jours</p>
+<p>Publication de musique • Accès Premium</p>
+</div>
+<div class="card">
+<h3>Paiement Wave</h3>
+<p>Numéro : <b>+225 01 72 68 89 52</b></p>
+<p>Bénéficiaire : Neville</p>
+<button onclick="copierWave()">Copier le numéro</button>
+<button onclick="demanderPaiement()">J'ai effectué le paiement</button>
+<p id="messagePaiement" class="small"></p>
+<p id="etatPremium" class="small"></p>
+</div>
+</section>
+
+<section id="compte">
+<h2>👤 Mon compte</h2>
+<div id="zoneConnexion">
+<input id="email" type="email" placeholder="Adresse e-mail">
+<input id="password" type="password" placeholder="Mot de passe">
+<button onclick="connexion()">Se connecter</button>
+<button class="secondary" onclick="inscription()">Créer un compte</button>
+</div>
+
+<div id="zoneConnecte" class="hidden card">
+<p id="infoCompte"></p>
+<p id="infoRole"></p>
+<button class="secondary" onclick="deconnexion()">Se déconnecter</button>
+</div>
+
+<div id="publication" class="hidden card">
+<h2>🎤 Publier une musique</h2>
+<p id="etatPublication" class="small"></p>
+<input id="titre" placeholder="Titre de la musique">
+<input id="artiste" placeholder="Nom de l'artiste">
+<label>Fichier audio</label>
+<input id="audioFile" type="file" accept="audio/*">
+<label>Pochette</label>
+<input id="coverFile" type="file" accept="image/*">
+<button onclick="publier()">Publier</button>
+</div>
+
+<div id="administration" class="hidden card">
+<h2>🛡️ Administration</h2>
+<div id="demandes"></div>
+</div>
+</section>
+</main>
+
+<div id="player">
+<div class="player-row">
+<img id="playerCover" src="" alt="">
+<div id="playerInfo">
+<div id="playerTitle">L&N MUSIC</div>
+<div id="playerArtist">Sélectionne une musique</div>
+</div>
+</div>
+<audio id="audioPlayer" controls></audio>
+</div>
+
+<nav>
+<button class="active" onclick="ouvrir('accueil',this)">🏠<br>Accueil</button>
+<button onclick="ouvrir('recherche',this)">🔎<br>Recherche</button>
+<button onclick="ouvrir('bibliotheque',this)">📚<br>Bibliothèque</button>
+<button onclick="ouvrir('premium',this)">⭐<br>Premium</button>
+<button onclick="ouvrir('compte',this)">👤<br>Compte</button>
+</nav>
+
+<script>
+const SUPABASE_URL="https://pidnwgiaqcdyxadakapd.supabase.co";
+const SUPABASE_KEY="sb_publishable_Oiql0u5K2TxRmwXWbfMBnA_vzD3UMi3";
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let utilisateur=null;
+let roleUtilisateur="";
+let abonnementActif=false;
+let musiques=[];
+
+function message(t){alert(t)}
+
+function ouvrir(id,b){
+ document.querySelectorAll("main section").forEach(s=>s.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+ document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
+ if(b)b.classList.add("active");
+ if(id==="compte")afficherCompte();
+ if(id==="premium")verifierAbonnement();
+ if(id==="bibliotheque")afficherBibliotheque();
+}
+
+async function inscription(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ if(!email||!password){message("Remplis les champs.");return}
+ if(password.length<6){message("Mot de passe : 6 caractères minimum.");return}
+ const {error}=await db.auth.signUp({email,password});
+ if(error){message(error.message);return}
+ message("Inscription effectuée. Vérifie ton e-mail si demandé.");
+}
+
+async function connexion(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ const {error}=await db.auth.signInWithPassword({email,password});
+ if(error){message("Connexion : "+error.message);return}
+ await demarrer();
+ message("Connexion réussie !");
+}
+
+async function deconnexion(){
+ await db.auth.signOut();
+ utilisateur=null;roleUtilisateur="";
+ afficherCompte();
+ message("Déconnexion effectuée.");
+}
+
+async function demarrer(){
+ const {data}=await db.auth.getSession();
+ utilisateur=data.session?.user||null;
+ roleUtilisateur="";
+ if(utilisateur){
+  const {data:p,error}=await db.from("profils").select("role").eq("user_id",utilisateur.id).maybeSingle();
+  if(error){message("Erreur profil : "+error.message);return}
+  roleUtilisateur=p?.role||"auditeur";
+ }
+ afficherCompte();
+ await verifierAbonnement();
+ await chargerMusiques();
+}
+
+function afficherCompte(){
+ const connecte=!!utilisateur;
+ document.getElementById("zoneConnexion").classList.toggle("hidden",connecte);
+ document.getElementById("zoneConnecte").classList.toggle("hidden",!connecte);
+ document.getElementById("publication").classList.toggle("hidden",!connecte);
+ document.getElementById("administration").classList.toggle("hidden",roleUtilisateur!=="administrateur");
+ if(connecte){
+  document.getElementById("infoCompte").textContent=utilisateur.email;
+  document.getElementById("infoRole").textContent="Rôle : "+roleUtilisateur;
+ }
+ if(roleUtilisateur==="administrateur")chargerDemandes();
+}
+
+async function verifierAbonnement(){
+ abonnementActif=false;
+ const etat=document.getElementById("etatPremium");
+ const pub=document.getElementById("etatPublication");
+ if(!utilisateur){etat.textContent="Connecte-toi.";if(pub)pub.textContent="Connecte-toi pour publier.";return}
+ if(roleUtilisateur==="administrateur"){
+  abonnementActif=true;etat.textContent="Accès administrateur.";
+  if(pub)pub.textContent="Administrateur : publication autorisée.";return
+ }
+ const {data,error}=await db.from("paiements_premium").select("statut,date_fin")
+ .eq("user_id",utilisateur.id).eq("statut","actif").order("date_fin",{ascending:false}).limit(1);
+ if(error){etat.textContent="Erreur abonnement : "+error.message;return}
+ if(data?.length&&data[0].date_fin&&new Date(data[0].date_fin)>new Date()){
+  abonnementActif=true;etat.textContent="Premium actif jusqu'au "+new Date(data[0].date_fin).toLocaleDateString("fr-FR");
+  if(pub)pub.textContent="Premium actif : publication autorisée.";
+ }else{
+  etat.textContent="Aucun abonnement Premium actif.";
+  if(pub)pub.textContent="Un abonnement Premium actif est nécessaire.";
+ }
+}
+
+async function copierWave(){
+ try{await navigator.clipboard.writeText("0172688952");message("Numéro copié")}
+ catch(e){message("Wave : +225 01 72 68 89 52")}
+}
+
+async function demanderPaiement(){
+ if(!utilisateur){message("Connecte-toi.");return}
+ const {data:ex,error:er}=await db.from("paiements_premium").select("id")
+ .eq("user_id",utilisateur.id).eq("statut","en_attente").limit(1);
+ if(er){message(er.message);return}
+ if(ex?.length){document.getElementById("messagePaiement").textContent="Demande déjà en attente.";return}
+ const {error}=await db.from("paiements_premium").insert({
+ id:crypto.randomUUID(),user_id:utilisateur.id,montant:2000,moyen:"Wave",statut:"en_attente"
+ });
+ if(error){message("Erreur : "+error.message);return}
+ document.getElementById("messagePaiement").textContent="Demande enregistrée. Attends la vérification.";
+}
+
+async function chargerDemandes(){
+ const zone=document.getElementById("demandes");
+ zone.innerHTML="Chargement...";
+ const {data,error}=await db.from("paiements_premium").select("*").eq("statut","en_attente");
+ if(error){zone.textContent=error.message;return}
+ zone.innerHTML="";
+ if(!data?.length){zone.textContent="Aucune demande.";return}
+ data.forEach(p=>{
+  const div=document.createElement("div");div.className="card";
+  div.textContent="Demande Wave : 2 000 FCFA";
+  const btn=document.createElement("button");btn.textContent="Confirmer le paiement";
+  btn.onclick=()=>validerPaiement(p.id);
+  div.appendChild(btn);zone.appendChild(div);
+ });
+}
+
+async function validerPaiement(id){
+ if(roleUtilisateur!=="administrateur")return;
+ if(!confirm("As-tu vérifié la réception des 2 000 FCFA ?"))return;
+ const fin=new Date();fin.setDate(fin.getDate()+30);
+ const {data:p,error}=await db.from("paiements_premium").update({statut:"actif",date_fin:fin.toISOString()}).eq("id",id).select("user_id").single();
+ if(error){message(error.message);return}
+ const {error:ep}=await db.from("profils").update({role:"artiste"}).eq("user_id",p.user_id);
+ if(ep){message(ep.message);return}
+ message("Premium activé pour 30 jours.");
+ await chargerDemandes();
+}
+
+async function publier(){
+ if(!utilisateur){message("Connecte-toi.");return}
+ if(roleUtilisateur!=="administrateur"&&!abonnementActif){message("Premium actif nécessaire.");return}
+ const titre=document.getElementById("titre").value.trim();
+ const artiste=document.getElementById("artiste").value.trim();
+ const audio=document.getElementById("audioFile").files[0];
+ const cover=document.getElementById("coverFile").files[0];
+ if(!titre||!artiste||!audio){message("Titre, artiste et audio obligatoires.");return}
+ const dossier=utilisateur.id+"/"+Date.now();
+ const cheminAudio=dossier+"_"+audio.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+ const {error:ea}=await db.storage.from("musiques").upload(cheminAudio,audio);
+ if(ea){message("Erreur audio : "+ea.message);return}
+ const urlAudio=db.storage.from("musiques").getPublicUrl(cheminAudio).data.publicUrl;
+ let urlPochette=null;
+ if(cover){
+  const cheminImage=dossier+"_"+Date.now()+"_"+cover.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+  const {error:ei}=await db.storage.from("pochettes").upload(cheminImage,cover,{cacheControl:"3600",upsert:true});
+  if(ei){message("Erreur pochette : "+ei.message);return}
+  urlPochette=db.storage.from("pochettes").getPublicUrl(cheminImage).data.publicUrl;
+ }
+ const {error}=await db.from("musiques").insert({
+ titre,artiste,fichier_audio:urlAudio,pochette:urlPochette,user_id:utilisateur.id
+ });
+ if(error){message("Erreur enregistrement : "+error.message);return}
+ message("Musique publiée !");
+ await chargerMusiques();
+}
+
+async function chargerMusiques(){
+ const {data,error}=await db.from("musiques").select("*").order("created_at",{ascending:false});
+ if(error){message("Erreur musiques : "+error.message);return}
+ musiques=data||[];
+ afficherAccueil();
+ afficherBibliotheque();
+}
+
+function carte(m){
+ const div=document.createElement("div");div.className="music-card";
+ const img=document.createElement("img");img.src=m.pochette||"";img.alt="Pochette";
+ const titre=document.createElement("b");titre.textContent=m.titre||"Sans titre";
+ const artiste=document.createElement("p");artiste.textContent=m.artiste||"Artiste";
+ const btn=document.createElement("button");btn.textContent="▶ Écouter";
+ btn.onclick=()=>{
+  const audio=document.getElementById("audioPlayer");
+  audio.src=m.fichier_audio;
+  document.getElementById("playerCover").src=m.pochette||"";
+  document.getElementById("playerTitle").textContent=m.titre;
+  document.getElementById("playerArtist").textContent=m.artiste;
+  audio.play().catch(()=>message("Lecture impossible."));
+ };
+ div.append(img,titre,artiste,btn);
+ return div;
+}
+
+function afficherAccueil(){
+ const zone=document.getElementById("listeAccueil");zone.innerHTML="";
+ if(!musiques.length){zone.textContent="Aucune musique publiée.";return}
+ musiques.forEach(m=>zone.appendChild(carte(m)));
+}
+
+function afficherBibliotheque(){
+ const zone=document.getElementById("listeBibliotheque");zone.innerHTML="";
+ if(!musiques.length){zone.textContent="Aucune musique enregistrée.";return}
+ musiques.forEach(m=>zone.appendChild(carte(m)));
+}
+
+document.getElementById("rechercheInput").addEventListener("input",function(){
+ const q=this.value.toLowerCase();
+ const zone=document.getElementById("listeRecherche");zone.innerHTML="";
+ musiques.filter(m=>(m.titre||"").toLowerCase().includes(q)||(m.artiste||"").toLowerCase().includes(q))
+ .forEach(m=>zone.appendChild(carte(m)));
+});
+
+db.auth.onAuthStateChange((event,session)=>{
+ if(event==="SIGNED_IN"||event==="SIGNED_OUT")setTimeout(demarrer,0);
+});
+
+demarrer();
+</script>
+</body>
+</html>
