@@ -4,8 +4,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#121212">
-<title>L&N MUSIC</title>
+<meta name="theme-color" content="#ff7200">
+<link rel="manifest" href="./manifest.json">
+<title>L&N MUSIC V3</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
@@ -147,7 +148,7 @@ nav button.active{color:var(--orange)}
 
 <script>
 const SUPABASE_URL="https://pidnwgiaqcdyxadakapd.supabase.co";
-const SUPABASE_KEY="sb_publishable_Oiql0u5K2TxRmwXWbfMBnA_vzD3UMi3";
+const SUPABASE_KEY="sb_publishable_Oiql0u5K2TxRmwXWbfMBnA_vzD3UMi";
 const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let utilisateur=null;
@@ -366,14 +367,15 @@ db.auth.onAuthStateChange((event,session)=>{
 
 demarrer();
 </script>
- <script>
+
+<script>
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js")
-      .then(() => console.log("L&N MUSIC prêt !"))
-      .catch(err => console.log("Erreur PWA :", err));
-  });
+ window.addEventListener("load", () => {
+  navigator.serviceWorker.register("./sw.js")
+   .then(() => console.log("L&N MUSIC prêt !"))
+   .catch(err => console.log("Erreur PWA :", err));
+ });
 }
- </script>
+</script>
 </body>
 </html>
