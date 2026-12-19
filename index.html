@@ -366,6 +366,14 @@ chargerMusiques();
 if("serviceWorker" in navigator){
  navigator.serviceWorker.register("./sw.js").catch(()=>{});
 }
+ window.connexion = connexion;
+window.inscription = inscription;
+window.deconnexion = deconnexion;
+window.ouvrir = ouvrir;
+window.publierMusique = publierMusique;
+window.demanderPremium = demanderPremium;
+window.chargerMusiques = chargerMusiques;
+ 
 </script>
 </body>
 </html>
