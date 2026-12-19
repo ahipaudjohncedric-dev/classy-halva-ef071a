@@ -29,6 +29,7 @@ audio{width:100%;margin-top:10px}
 </style>
 </head>
 <body>
+
 <header>
 <h1>🎵 L&N MUSIC</h1>
 <p>Ta musique. Ton univers.</p>
@@ -43,6 +44,7 @@ audio{width:100%;margin-top:10px}
 </nav>
 
 <main>
+
 <section id="accueil" class="active">
 <h2>Bienvenue sur L&N MUSIC</h2>
 <div class="card">
@@ -107,6 +109,7 @@ audio{width:100%;margin-top:10px}
 <script>
 const SUPABASE_URL="https://pidnwgiaqcdyxadakapd.supabase.co";
 const SUPABASE_KEY="sb_publishable_Oiql0u5K2TxRmwXWbfMBnA_vzD3UMi";
+
 const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let utilisateur=null;
@@ -114,104 +117,252 @@ let utilisateur=null;
 function message(t){
  document.getElementById("message").textContent=t;
 }
+
 function ouvrir(id){
  document.querySelectorAll("main section").forEach(s=>s.classList.remove("active"));
  document.getElementById(id).classList.add("active");
 }
+
 async function inscription(){
- const email=document.getElementById("email").value.trim();
- const password=document.getElementById("motdepasse").value;
- const {error}=await db.auth.signUp({email,password});
- message(error?error.message:"Compte créé. Vérifie ton e-mail si demandé.");
+ try{
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("motdepasse").value;
+
+  if(!email||!password){
+   message("Entre ton adresse e-mail et ton mot de passe.");
+   return;
+  }
+
+  if(password.length<6){
+   message("Le mot de passe doit contenir au moins 6 caractères.");
+   return;
+  }
+
+  const {error}=await db.auth.signUp({email,password});
+
+  message(error?error.message:"Compte créé. Vérifie ton e-mail si demandé.");
+ }catch(e){
+  message("Erreur : "+e.message);
+ }
 }
+
 async function connexion(){
- const email=document.getElementById("email").value.trim();
- const password=document.getElementById("motdepasse").value;
- const {data,error}=await db.auth.signInWithPassword({email,password});
- if(error){message(error.message);return}
- utilisateur=data.user;
- actualiserCompte();
- chargerMusiques();
- message("Connexion réussie !");
+ try{
+  const email=document.getElementById("email").value.trim();
+  const password=document.getElementById("motdepasse").value;
+
+  if(!email||!password){
+   message("Entre ton adresse e-mail et ton mot de passe.");
+   return;
+  }
+
+  message("Connexion en cours...");
+
+  const {data,error}=await db.auth.signInWithPassword({
+   email:email,
+   password:password
+  });
+
+  if(error){
+   message("Erreur de connexion : "+error.message);
+   return;
+  }
+
+  utilisateur=data.user;
+  actualiserCompte();
+  chargerMusiques();
+  message("Connexion réussie !");
+ }catch(e){
+  message("Erreur : "+e.message);
+ }
 }
+
 async function deconnexion(){
- await db.auth.signOut();
- utilisateur=null;
- actualiserCompte();
- message("Déconnexion réussie.");
+ try{
+  const {error}=await db.auth.signOut();
+
+  if(error){
+   message("Erreur : "+error.message);
+   return;
+  }
+
+  utilisateur=null;
+  actualiserCompte();
+  message("Déconnexion réussie.");
+ }catch(e){
+  message("Erreur : "+e.message);
+ }
 }
+
 function actualiserCompte(){
  document.getElementById("statutCompte").textContent=
  utilisateur?"Connecté : "+utilisateur.email:"Non connecté";
 }
+
 async function chargerMusiques(){
- const {data,error}=await db.from("musiques")
- .select("*").order("created_at",{ascending:false});
- if(error){message("Erreur musiques : "+error.message);return}
- const zone=document.getElementById("musiques");
- const recherche=(document.getElementById("rechercheTexte")?.value||"").toLowerCase();
- const liste=(data||[]).filter(m=>
- (m.titre||"").toLowerCase().includes(recherche)||
- (m.artiste||"").toLowerCase().includes(recherche));
- zone.innerHTML="";
- document.getElementById("resultats").innerHTML="";
- liste.forEach(m=>{
- const bloc=document.createElement("div");
- bloc.className="card";
- const titre=document.createElement("h3");
- titre.textContent=m.titre||"Sans titre";
- const nom=document.createElement("p");
- nom.textContent=m.artiste||"Artiste inconnu";
- bloc.append(titre,nom);
- if(m.fichier_audio){
- const audio=document.createElement("audio");
- audio.controls=true;
- audio.src=m.fichier_audio;
- bloc.appendChild(audio);
+ try{
+  const {data,error}=await db.from("musiques")
+   .select("*").order("created_at",{ascending:false});
+
+  if(error){
+   message("Erreur musiques : "+error.message);
+   return;
+  }
+
+  const zone=document.getElementById("musiques");
+  const recherche=(document.getElementById("rechercheTexte")?.value||"").toLowerCase();
+
+  const liste=(data||[]).filter(m=>
+   (m.titre||"").toLowerCase().includes(recherche)||
+   (m.artiste||"").toLowerCase().includes(recherche)
+  );
+
+  zone.innerHTML="";
+  document.getElementById("resultats").innerHTML="";
+
+  liste.forEach(m=>{
+   const bloc=document.createElement("div");
+   bloc.className="card";
+
+   const titre=document.createElement("h3");
+   titre.textContent=m.titre||"Sans titre";
+
+   const nom=document.createElement("p");
+   nom.textContent=m.artiste||"Artiste inconnu";
+
+   bloc.append(titre,nom);
+
+   if(m.pochette){
+    const image=document.createElement("img");
+    image.src=m.pochette;
+    image.alt="Pochette";
+    image.style.width="100%";
+    image.style.maxWidth="220px";
+    bloc.appendChild(image);
+   }
+
+   if(m.fichier_audio){
+    const audio=document.createElement("audio");
+    audio.controls=true;
+    audio.src=m.fichier_audio;
+    bloc.appendChild(audio);
+   }
+
+   zone.appendChild(bloc);
+   document.getElementById("resultats").appendChild(bloc.cloneNode(true));
+  });
+
+  if(!liste.length){
+   zone.textContent="Aucune musique disponible.";
+  }
+ }catch(e){
+  message("Erreur : "+e.message);
  }
- zone.appendChild(bloc);
- document.getElementById("resultats").appendChild(bloc.cloneNode(true));
- });
- if(!liste.length)zone.textContent="Aucune musique disponible.";
 }
+
 async function publierMusique(){
- if(!utilisateur){message("Connecte-toi d'abord.");return}
- const titre=document.getElementById("titre").value.trim();
- const artiste=document.getElementById("artiste").value.trim();
- const fichier=document.getElementById("audio").files[0];
- const image=document.getElementById("pochette").files[0];
- if(!titre||!artiste||!fichier){message("Remplis le titre, l'artiste et le fichier audio.");return}
- message("Publication en cours...");
- const audioNom=Date.now()+"_"+fichier.name.replace(/[^a-zA-Z0-9._-]/g,"_");
- const audioUpload=await db.storage.from("musiques").upload(audioNom,fichier);
- if(audioUpload.error){message("Erreur audio : "+audioUpload.error.message);return}
- const audioUrl=db.storage.from("musiques").getPublicUrl(audioNom).data.publicUrl;
- let pochetteUrl=null;
- if(image){
- const imageNom=Date.now()+"_"+image.name.replace(/[^a-zA-Z0-9._-]/g,"_");
- const imageUpload=await db.storage.from("pochettes").upload(imageNom,image);
- if(imageUpload.error){message("Erreur pochette : "+imageUpload.error.message);return}
- pochetteUrl=db.storage.from("pochettes").getPublicUrl(imageNom).data.publicUrl;
+ try{
+  if(!utilisateur){
+   message("Connecte-toi d'abord.");
+   return;
+  }
+
+  const titre=document.getElementById("titre").value.trim();
+  const artiste=document.getElementById("artiste").value.trim();
+  const fichier=document.getElementById("audio").files[0];
+  const image=document.getElementById("pochette").files[0];
+
+  if(!titre||!artiste||!fichier){
+   message("Remplis le titre, l'artiste et le fichier audio.");
+   return;
+  }
+
+  message("Publication en cours...");
+
+  const audioNom=Date.now()+"_"+fichier.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+
+  const audioUpload=await db.storage.from("musiques").upload(audioNom,fichier);
+
+  if(audioUpload.error){
+   message("Erreur audio : "+audioUpload.error.message);
+   return;
+  }
+
+  const audioUrl=db.storage.from("musiques").getPublicUrl(audioNom).data.publicUrl;
+
+  let pochetteUrl=null;
+
+  if(image){
+   const imageNom=Date.now()+"_"+image.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+
+   const imageUpload=await db.storage.from("pochettes").upload(imageNom,image);
+
+   if(imageUpload.error){
+    message("Erreur pochette : "+imageUpload.error.message);
+    return;
+   }
+
+   pochetteUrl=db.storage.from("pochettes").getPublicUrl(imageNom).data.publicUrl;
+  }
+
+  const {error}=await db.from("musiques").insert({
+   titre,
+   artiste,
+   fichier_audio:audioUrl,
+   pochette:pochetteUrl,
+   user_id:utilisateur.id
+  });
+
+  if(error){
+   message("Erreur publication : "+error.message);
+   return;
+  }
+
+  message("Musique publiée !");
+  chargerMusiques();
+
+ }catch(e){
+  message("Erreur : "+e.message);
  }
- const {error}=await db.from("musiques").insert({
- titre,artiste,fichier_audio:audioUrl,pochette:pochetteUrl,user_id:utilisateur.id
- });
- if(error){message("Erreur publication : "+error.message);return}
- message("Musique publiée !");
- chargerMusiques();
 }
+
 async function demanderPremium(){
- if(!utilisateur){message("Connecte-toi d'abord.");return}
- const {error}=await db.from("paiements_premium").insert({
- user_id:utilisateur.id,montant:2000,moyen:"Wave",statut:"en_attente"
- });
- message(error?"Erreur : "+error.message:"Demande enregistrée. Attends la vérification.");
+ try{
+  if(!utilisateur){
+   message("Connecte-toi d'abord.");
+   return;
+  }
+
+  const {error}=await db.from("paiements_premium").insert({
+   user_id:utilisateur.id,
+   montant:2000,
+   moyen:"Wave",
+   statut:"en_attente"
+  });
+
+  message(error?"Erreur : "+error.message:"Demande enregistrée. Attends la vérification.");
+ }catch(e){
+  message("Erreur : "+e.message);
+ }
 }
+
+/* Rendre les fonctions accessibles aux boutons */
+window.ouvrir=ouvrir;
+window.inscription=inscription;
+window.connexion=connexion;
+window.deconnexion=deconnexion;
+window.chargerMusiques=chargerMusiques;
+window.publierMusique=publierMusique;
+window.demanderPremium=demanderPremium;
+
 db.auth.onAuthStateChange((_event,session)=>{
  utilisateur=session?.user||null;
  actualiserCompte();
 });
+
+actualiserCompte();
 chargerMusiques();
+
 if("serviceWorker" in navigator){
  navigator.serviceWorker.register("./sw.js").catch(()=>{});
 }
