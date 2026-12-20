@@ -49,7 +49,7 @@ audio{width:100%;margin-top:10px}
 <button onclick="ouvrir('bibliotheque')">Bibliothèque</button>
 <button onclick="ouvrir('premium')">Premium</button>
 <button onclick="ouvrir('compte')">Compte</button>
-<button id="navArtiste" class="hidden" onclick="ouvrir('artiste')">🎤 Artiste</button>
+<button id="navArtiste" class="hidden" onclick="ouvrir('espaceArtiste')">🎤 Artiste</button>
 </nav>
 
 <main>
@@ -117,7 +117,7 @@ Connecte-toi pour vérifier ton abonnement.
 </div>
 </section>
 
-<section id="artiste">
+<section id="espaceArtiste">
 <h2>🎤 Mon espace artiste</h2>
 
 <div class="card">
@@ -162,7 +162,7 @@ function message(t){
 }
 
 function ouvrir(id){
- if(id==="artiste" && !premiumActif && roleUtilisateur!=="administrateur"){
+ if(id==="espaceArtiste" && !premiumActif && roleUtilisateur!=="administrateur"){
   message("Un abonnement Premium actif est nécessaire.");
   ouvrir("premium");
   return;
@@ -171,7 +171,7 @@ function ouvrir(id){
  document.querySelectorAll("main section").forEach(s=>s.classList.remove("active"));
  document.getElementById(id).classList.add("active");
 
- if(id==="artiste") chargerEspaceArtiste();
+ if(id==="espaceArtiste") chargerEspaceArtiste();
  if(id==="premium") verifierPremium();
 }
 
@@ -268,6 +268,9 @@ function actualiserInterface(){
  if(!utilisateur){
   document.getElementById("statutPremium").textContent="Connecte-toi pour vérifier ton abonnement.";
   document.getElementById("etatArtiste").textContent="Non connecté.";
+ }else{
+  document.getElementById("etatArtiste").textContent=
+   accesArtiste?"Accès artiste autorisé.":"Abonnement Premium nécessaire.";
  }
 }
 
@@ -783,8 +786,4 @@ async function demarrer(){
 
 window.ouvrir=ouvrir;
 window.inscription=inscription;
-window.connexion=connexion;
-window.deconnexion=deconnexion;
-window.chargerMusiques=chargerMusiques;
-window.publierMusique=publierMusique;
-window.demanderPremium=demanderPre
+window.con
