@@ -787,3 +787,19 @@ async function demarrer(){
 window.ouvrir=ouvrir;
 window.inscription=inscription;
 window.con
+ nexion=connexion;
+window.deconnexion=deconnexion;
+window.chargerMusiques=chargerMusiques;
+window.publierMusique=publierMusique;
+window.demanderPremium=demanderPremium;
+window.enregistrerProfilArtiste=enregistrerProfilArtiste;
+
+demarrer();
+
+if("serviceWorker" in navigator){
+ navigator.serviceWorker.register("./sw.js").catch(()=>{});
+}
+</script>
+
+</body>
+</html>
