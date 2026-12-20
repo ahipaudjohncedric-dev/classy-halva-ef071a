@@ -295,7 +295,13 @@ async function publierMusique(){
   if(image){
    const imageNom=Date.now()+"_"+image.name.replace(/[^a-zA-Z0-9._-]/g,"_");
 
-   const imageUpload=await db.storage.from("pochettes").upload(imageNom,image);
+   const imageUpload=await db.storage
+ .from("pochettes")
+ .upload(imageNom,image,{
+   cacheControl:"3600",
+   upsert:true,
+   contentType:image.type
+ });
 
    if(imageUpload.error){
     message("Erreur pochette : "+imageUpload.error.message);
