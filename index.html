@@ -47,9 +47,10 @@ audio{width:100%;margin-top:10px}
 <button onclick="ouvrir('accueil')">Accueil</button>
 <button onclick="ouvrir('recherche')">Recherche</button>
 <button onclick="ouvrir('bibliotheque')">Bibliothèque</button>
+<button onclick="ouvrir('artistes')">🎤 Artistes</button>
 <button onclick="ouvrir('premium')">Premium</button>
 <button onclick="ouvrir('compte')">Compte</button>
-<button id="navArtiste" class="hidden" onclick="ouvrir('espaceArtiste')">🎤 Artiste</button>
+<button id="navArtiste" class="hidden" onclick="ouvrir('espaceArtiste')">Mon espace artiste</button>
 </nav>
 
 <main>
@@ -76,6 +77,12 @@ audio{width:100%;margin-top:10px}
 <div id="bibliothequeContenu" class="card">
 Connecte-toi pour retrouver tes musiques.
 </div>
+</section>
+
+<section id="artistes">
+<h2>🎤 Découvrir les artistes</h2>
+<p>Retrouve tes artistes préférés sur L&N MUSIC.</p>
+<div id="listeArtistes">Chargement des artistes...</div>
 </section>
 
 <section id="premium">
@@ -172,6 +179,7 @@ function ouvrir(id){
  document.getElementById(id).classList.add("active");
 
  if(id==="espaceArtiste") chargerEspaceArtiste();
+ if(id==="artistes") chargerArtistes();
  if(id==="premium") verifierPremium();
 }
 
@@ -539,7 +547,106 @@ async function demanderPremium(){
  }
 }
 
-/* PROFIL ARTISTE */
+/* PROFILS ARTISTES PUBLICS */
+
+async function chargerArtistes(){
+ const zone=document.getElementById("listeArtistes");
+ zone.textContent="Chargement des artistes...";
+
+ try{
+  const {data,error}=await db.from("profils_artistes")
+   .select("user_id,nom_artiste,biographie,photo")
+   .order("nom_artiste",{ascending:true});
+
+  if(error){
+   zone.textContent="Erreur : "+error.message;
+   return;
+  }
+
+  zone.innerHTML="";
+
+  if(!data||data.length===0){
+   zone.textContent="Aucun artiste pour le moment.";
+   return;
+  }
+
+  data.forEach(a=>{
+   const bloc=document.createElement("div");
+   bloc.className="card";
+
+   const nom=document.createElement("h3");
+   nom.textContent=a.nom_artiste||"Artiste";
+   bloc.appendChild(nom);
+
+   if(a.photo){
+    const img=document.createElement("img");
+    img.src=a.photo;
+    img.alt="Photo de "+nom.textContent;
+    img.className="cover";
+    bloc.appendChild(img);
+   }
+
+   if(a.biographie){
+    const bio=document.createElement("p");
+    bio.textContent=a.biographie;
+    bloc.appendChild(bio);
+   }
+
+   const bouton=document.createElement("button");
+   bouton.className="action";
+   bouton.textContent="Voir les musiques";
+   bouton.onclick=()=>chargerMusiquesArtiste(a.nom_artiste,bloc);
+   bloc.appendChild(bouton);
+
+   zone.appendChild(bloc);
+  });
+
+ }catch(e){
+  zone.textContent="Erreur : "+e.message;
+ }
+}
+
+async function chargerMusiquesArtiste(nom,zone){
+ const ancienne=zone.querySelector(".musiquesArtiste");
+
+ if(ancienne){
+  ancienne.remove();
+  return;
+ }
+
+ const contenu=document.createElement("div");
+ contenu.className="musiquesArtiste";
+ contenu.textContent="Chargement des musiques...";
+ zone.appendChild(contenu);
+
+ try{
+  const {data,error}=await db.from("musiques")
+   .select("*")
+   .eq("artiste",nom)
+   .order("created_at",{ascending:false});
+
+  if(error){
+   contenu.textContent="Erreur : "+error.message;
+   return;
+  }
+
+  contenu.innerHTML="";
+
+  if(!data||data.length===0){
+   contenu.textContent="Aucune musique publiée pour cet artiste.";
+   return;
+  }
+
+  data.forEach(m=>{
+   contenu.appendChild(creerCarteMusique(m,false));
+  });
+
+ }catch(e){
+  contenu.textContent="Erreur : "+e.message;
+ }
+}
+
+/* ESPACE ARTISTE PRIVÉ */
 
 async function chargerEspaceArtiste(){
  if(!utilisateur){
@@ -590,7 +697,7 @@ function afficherApercuProfil(){
  const bio=document.getElementById("bioArtiste").value.trim();
  const photo=document.getElementById("photoArtiste").value.trim();
 
- if(!nom && !bio && !photo)return;
+ if(!nom&&!bio&&!photo)return;
 
  const titre=document.createElement("h3");
  titre.textContent=nom;
@@ -663,7 +770,7 @@ async function chargerMesMusiques(){
 
   const {data,error}=await db.from("musiques")
    .select("*")
-   .eq("user_id",utilisateur.id)
+ .eq("user_id",utilisateur.id)
    .order("created_at",{ascending:false});
 
   if(error){
@@ -686,8 +793,7 @@ async function chargerMesMusiques(){
   message("Erreur : "+e.message);
  }
 }
-
-async function modifierMusique(m){
+ async function modifierMusique(m){
  try{
   if(!utilisateur || m.user_id!==utilisateur.id){
    message("Tu ne peux modifier que tes propres musiques.");
@@ -725,9 +831,8 @@ async function modifierMusique(m){
  }catch(e){
   message("Erreur : "+e.message);
  }
-}
-
-async function supprimerMusique(m){
+ }
+ async function supprimerMusique(m){
  try{
   if(!utilisateur || m.user_id!==utilisateur.id){
    message("Tu ne peux supprimer que tes propres musiques.");
@@ -754,7 +859,6 @@ async function supprimerMusique(m){
   message("Erreur : "+e.message);
  }
 }
-
 /* INITIALISATION */
 
 db.auth.onAuthStateChange((_event,session)=>{
@@ -784,8 +888,6 @@ async function demarrer(){
  await chargerMusiques();
 }
 
-/* FONCTIONS ACCESSIBLES DEPUIS LES BOUTONS */
-
 window.ouvrir=ouvrir;
 window.inscription=inscription;
 window.connexion=connexion;
@@ -793,14 +895,23 @@ window.deconnexion=deconnexion;
 window.chargerMusiques=chargerMusiques;
 window.publierMusique=publierMusique;
 window.demanderPremium=demanderPremium;
-window.enregistrerProfilArtiste=enregistrerProfilArtiste;
+window.ouvrir=ouvrir;
+window.inscription=inscription;
+window.connexion=connexion;
+window.deconnexion=deconnexion;
+window.chargerMusiques=chargerMusiques;
+window.publierMusique=publierMusique;
 
-demarrer();
-
+window.addEventListener("load",()=>{
+ demarrer();
+});
 if("serviceWorker" in navigator){
- navigator.serviceWorker.register("./sw.js").catch(()=>{});
+ window.addEventListener("load",()=>{
+  navigator.serviceWorker.register("./sw.js").catch(console.error);
+ });
 }
-</script>
 
+</script>
 </body>
 </html>
+  
